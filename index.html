@@ -3,9 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
   <title>My Anime Site</title>
-
   <style>
     * {
       box-sizing: border-box;
@@ -26,6 +24,11 @@
       top: 0;
       z-index: 10;
       border-bottom: 1px solid #292d39;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
     }
 
     .logo {
@@ -37,15 +40,39 @@
       color: #ff4d8d;
     }
 
+    .search-box {
+      display: flex;
+      gap: 8px;
+    }
+
+    .search-box input {
+      padding: 8px 12px;
+      border-radius: 6px;
+      border: 1px solid #292d39;
+      background: #0f1117;
+      color: white;
+      outline: none;
+    }
+
+    .search-box button {
+      padding: 8px 15px;
+      border: none;
+      background: #ff4d8d;
+      color: white;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: bold;
+    }
+
     .hero {
-      padding: 60px 20px;
+      padding: 50px 20px;
       text-align: center;
       background: linear-gradient(135deg, #171a23, #24152b);
     }
 
     .hero h1 {
-      font-size: 38px;
-      margin-bottom: 15px;
+      font-size: 36px;
+      margin-bottom: 12px;
     }
 
     .hero p {
@@ -78,6 +105,7 @@
       overflow: hidden;
       border: 1px solid #292d39;
       transition: 0.2s;
+      cursor: pointer;
     }
 
     .anime-card:hover {
@@ -85,14 +113,11 @@
       border-color: #ff4d8d;
     }
 
-    .poster {
+    .poster img {
       width: 100%;
       height: 230px;
-      background: linear-gradient(135deg, #292d39, #3b2345);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      color: #aaa;
+      object-fit: cover;
+      display: block;
     }
 
     .anime-info {
@@ -100,13 +125,73 @@
     }
 
     .anime-info h3 {
-      font-size: 16px;
+      font-size: 15px;
       margin-bottom: 7px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .anime-info p {
       color: #999;
-      font-size: 13px;
+      font-size: 12px;
+    }
+
+    /* Modal / Video Player Popup */
+    .modal {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.85);
+      z-index: 100;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+    }
+
+    .modal-content {
+      background: #171a23;
+      border-radius: 12px;
+      max-width: 700px;
+      width: 100%;
+      padding: 20px;
+      position: relative;
+      border: 1px solid #292d39;
+    }
+
+    .close-btn {
+      position: absolute;
+      top: 10px;
+      right: 15px;
+      font-size: 24px;
+      color: #aaa;
+      cursor: pointer;
+    }
+
+    .close-btn:hover {
+      color: #ff4d8d;
+    }
+
+    .video-container {
+      position: relative;
+      padding-bottom: 56.25%; /* 16:9 Aspect Ratio */
+      height: 0;
+      margin-top: 15px;
+      background: #000;
+      border-radius: 8px;
+      overflow: hidden;
+    }
+
+    .video-container iframe {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      border: none;
     }
 
     footer {
@@ -118,12 +203,15 @@
     }
   </style>
 </head>
-
 <body>
 
   <header>
     <div class="logo">
       My<span>Anime</span>
+    </div>
+    <div class="search-box">
+      <input type="text" id="searchInput" placeholder="Search anime...">
+      <button onclick="searchAnime()">Search</button>
     </div>
   </header>
 
@@ -131,56 +219,116 @@
     <h1>Welcome to My Anime Site</h1>
     <p>
       Your personal anime collection.
-      Browse your favorite anime and episodes in one place.
+      Browse your favorite anime, trailers, and info in one place.
     </p>
   </section>
 
   <main class="container">
+    <h2 class="section-title" id="gridTitle">Trending Anime</h2>
 
-    <h2 class="section-title">My Anime</h2>
-
-    <div class="anime-grid">
-
-      <div class="anime-card">
-        <div class="poster">
-          Poster
-        </div>
-
-        <div class="anime-info">
-          <h3>Demo Anime</h3>
-          <p>Action • Fantasy</p>
-        </div>
-      </div>
-
-      <div class="anime-card">
-        <div class="poster">
-          Poster
-        </div>
-
-        <div class="anime-info">
-          <h3>My Favorite Anime</h3>
-          <p>Adventure • Comedy</p>
-        </div>
-      </div>
-
-      <div class="anime-card">
-        <div class="poster">
-          Poster
-        </div>
-
-        <div class="anime-info">
-          <h3>Another Anime</h3>
-          <p>Action • Drama</p>
-        </div>
-      </div>
-
+    <div class="anime-grid" id="animeGrid">
+      <p style="grid-column: 1/-1; text-align: center; color: #888;">Loading anime...</p>
     </div>
-
   </main>
+
+  <!-- Player Modal Popup -->
+  <div class="modal" id="playerModal">
+    <div class="modal-content">
+      <span class="close-btn" onclick="closeModal()">&times;</span>
+      <h2 id="modalTitle">Anime Title</h2>
+      <p id="modalInfo" style="color: #aaa; font-size: 14px; margin-top: 5px;"></p>
+      <div class="video-container" id="videoBox">
+        <!-- Video Iframe dynamically loads here -->
+      </div>
+    </div>
+  </div>
 
   <footer>
     Personal Anime Website © 2026
   </footer>
 
+  <script>
+    const grid = document.getElementById('animeGrid');
+    const gridTitle = document.getElementById('gridTitle');
+    const modal = document.getElementById('playerModal');
+    const modalTitle = document.getElementById('modalTitle');
+    const modalInfo = document.getElementById('modalInfo');
+    const videoBox = document.getElementById('videoBox');
+
+    // Load Top Anime on Start
+    async function fetchTopAnime() {
+      try {
+        const res = await fetch('https://api.jikan.moe/v4/top/anime?limit=12');
+        const data = await res.json();
+        renderAnime(data.data);
+      } catch (err) {
+        grid.innerHTML = '<p style="grid-column: 1/-1; text-align: center;">Failed to load anime.</p>';
+      }
+    }
+
+    // Search Anime
+    async function searchAnime() {
+      const query = document.getElementById('searchInput').value.trim();
+      if (!query) return;
+      gridTitle.innerText = `Search Results for: "${query}"`;
+      grid.innerHTML = '<p style="grid-column: 1/-1; text-align: center;">Searching...</p>';
+      
+      try {
+        const res = await fetch(`https://api.jikan.moe/v4/anime?q=${query}&limit=12`);
+        const data = await res.json();
+        renderAnime(data.data);
+      } catch (err) {
+        grid.innerHTML = '<p style="grid-column: 1/-1; text-align: center;">Something went wrong.</p>';
+      }
+    }
+
+    // Render Cards
+    function renderAnime(list) {
+      grid.innerHTML = '';
+      if (!list || list.length === 0) {
+        grid.innerHTML = '<p style="grid-column: 1/-1; text-align: center;">No anime found.</p>';
+        return;
+      }
+      
+      list.forEach(anime => {
+        const genres = anime.genres.map(g => g.name).slice(0, 2).join(' • ') || 'Anime';
+        const card = document.createElement('div');
+        card.className = 'anime-card';
+        card.onclick = () => openModal(anime);
+
+        card.innerHTML = `
+          <div class="poster">
+            <img src="${anime.images.jpg.image_url}" alt="${anime.title}">
+          </div>
+          <div class="anime-info">
+            <h3 title="${anime.title}">${anime.title}</h3>
+            <p>${genres}</p>
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+    }
+
+    // Open Modal and Play Trailer/Video
+    function openModal(anime) {
+      modalTitle.innerText = anime.title;
+      modalInfo.innerText = `Episodes: ${anime.episodes || 'N/A'} | Score: ${anime.score || 'N/A'}`;
+      
+      if (anime.trailer && anime.trailer.embed_url) {
+        videoBox.innerHTML = `<iframe src="${anime.trailer.embed_url}?autoplay=1" allowfullscreen></iframe>`;
+      } else {
+        videoBox.innerHTML = '<p style="color: #888; text-align: center; padding-top: 20%;">No trailer or video embed available for this anime.</p>';
+      }
+      
+      modal.style.display = 'flex';
+    }
+
+    // Close Modal
+    function closeModal() {
+      modal.style.display = 'none';
+      videoBox.innerHTML = ''; // Stop playing audio on close
+    }
+  </script>
+
 </body>
-  </html>
+</html>
